@@ -1,0 +1,418 @@
+diff --git a/package-lock.json b/package-lock.json
+index 2e49e68..3f35b0d 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -13,6 +13,7 @@
+         "express": "^4.19.2",
+         "express-rate-limit": "^7.2.0",
+         "helmet": "^7.1.0",
++        "swagger-ui-express": "^5.0.1",
+         "winston": "^3.13.0",
+         "zod": "^3.23.8"
+       },
+@@ -23,6 +24,7 @@
+         "@types/jest": "^29.5.14",
+         "@types/node": "^20.12.12",
+         "@types/supertest": "^6.0.2",
++        "@types/swagger-ui-express": "^4.1.8",
+         "@typescript-eslint/eslint-plugin": "^8.71.0",
+         "@typescript-eslint/parser": "^8.71.0",
+         "eslint": "^10.11.0",
+@@ -1317,6 +1319,13 @@
+         "@noble/hashes": "^1.1.5"
+       }
+     },
++    "node_modules/@scarf/scarf": {
++      "version": "1.4.0",
++      "resolved": "https://registry.npmjs.org/@scarf/scarf/-/scarf-1.4.0.tgz",
++      "integrity": "sha512-xxeapPiUXdZAE3che6f3xogoJPeZgig6omHEy1rIY5WVsB3H2BHNnZH+gHG6x91SCWyQCzWGsuL2Hh3ClO5/qQ==",
++      "hasInstallScript": true,
++      "license": "Apache-2.0"
++    },
+     "node_modules/@sinclair/typebox": {
+       "version": "0.27.12",
+       "resolved": "https://registry.npmjs.org/@sinclair/typebox/-/typebox-0.27.12.tgz",
+@@ -1676,6 +1685,17 @@
+         "@types/superagent": "^8.1.0"
+       }
+     },
++    "node_modules/@types/swagger-ui-express": {
++      "version": "4.1.8",
++      "resolved": "https://registry.npmjs.org/@types/swagger-ui-express/-/swagger-ui-express-4.1.8.tgz",
++      "integrity": "sha512-AhZV8/EIreHFmBV5wAs0gzJUNq9JbbSXgJLQubCC0jtIo6prnI9MIRRxnU4MZX9RB9yXxF1V4R7jtLl/Wcj31g==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@types/express": "*",
++        "@types/serve-static": "*"
++      }
++    },
+     "node_modules/@types/triple-beam": {
+       "version": "1.3.5",
+       "resolved": "https://registry.npmjs.org/@types/triple-beam/-/triple-beam-1.3.5.tgz",
+@@ -6467,6 +6487,30 @@
+         "url": "https://github.com/sponsors/ljharb"
+       }
+     },
++    "node_modules/swagger-ui-dist": {
++      "version": "5.36.0",
++      "resolved": "https://registry.npmjs.org/swagger-ui-dist/-/swagger-ui-dist-5.36.0.tgz",
++      "integrity": "sha512-Lt6/Kb0gXmLdiabLhvso4VdJP9V7qJWB0zh0gzeXUV3+CMOTzMmvpJRSXN7EAjfwixwmoi9ezDbLHiexC7lA9A==",
++      "license": "Apache-2.0",
++      "dependencies": {
++        "@scarf/scarf": "=1.4.0"
++      }
++    },
++    "node_modules/swagger-ui-express": {
++      "version": "5.0.1",
++      "resolved": "https://registry.npmjs.org/swagger-ui-express/-/swagger-ui-express-5.0.1.tgz",
++      "integrity": "sha512-SrNU3RiBGTLLmFU8GIJdOdanJTl4TOmT27tt3bWWHppqYmAZ6IDuEuBvMU6nZq0zLEe6b/1rACXCgLZqO6ZfrA==",
++      "license": "MIT",
++      "dependencies": {
++        "swagger-ui-dist": ">=5.0.0"
++      },
++      "engines": {
++        "node": ">= v0.10.32"
++      },
++      "peerDependencies": {
++        "express": ">=4.0.0 || >=5.0.0-beta"
++      }
++    },
+     "node_modules/test-exclude": {
+       "version": "6.0.0",
+       "resolved": "https://registry.npmjs.org/test-exclude/-/test-exclude-6.0.0.tgz",
+diff --git a/package.json b/package.json
+index 73a242a..4133e3f 100644
+--- a/package.json
++++ b/package.json
+@@ -17,6 +17,7 @@
+     "express": "^4.19.2",
+     "express-rate-limit": "^7.2.0",
+     "helmet": "^7.1.0",
++    "swagger-ui-express": "^5.0.1",
+     "winston": "^3.13.0",
+     "zod": "^3.23.8"
+   },
+@@ -27,6 +28,7 @@
+     "@types/jest": "^29.5.14",
+     "@types/node": "^20.12.12",
+     "@types/supertest": "^6.0.2",
++    "@types/swagger-ui-express": "^4.1.8",
+     "@typescript-eslint/eslint-plugin": "^8.71.0",
+     "@typescript-eslint/parser": "^8.71.0",
+     "eslint": "^10.11.0",
+diff --git a/src/app.ts b/src/app.ts
+index d636fbc..1e2aaf7 100644
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -4,6 +4,8 @@ import cors from "cors";
+ import rateLimit from "express-rate-limit";
+ import { env } from "./config/env";
+ import { healthRouter } from "./routes/health.routes";
++import swaggerUi from "swagger-ui-express";
++import { openapi } from "./docs/openapi";
+ import { router } from "./routes";
+ import { loggerMiddleware } from "./middlewares/logger.middleware";
+ import { errorMiddleware } from "./middlewares/error.middleware";
+@@ -35,6 +37,9 @@ app.use(limiter);
+ 
+ app.use(express.json({ limit: "100kb" }));
+ 
++// Documentação
++app.use("/docs", swaggerUi.serve, swaggerUi.setup(openapi));
++
+ // Rotas da Aplicação
+ app.use(router);
+ 
+diff --git a/src/controllers/user.controller.ts b/src/controllers/user.controller.ts
+index 3d91820..14be150 100644
+--- a/src/controllers/user.controller.ts
++++ b/src/controllers/user.controller.ts
+@@ -1,5 +1,7 @@
+ import { Request, Response, NextFunction } from "express";
+ import { UserService } from "../services/user.service";
++import { paginationSchema } from "../schemas/user.schema";
++import { AppError } from "../errors/app-error";
+ 
+ export class UserController {
+   constructor(private userService: UserService) {}
+@@ -17,14 +19,37 @@ export class UserController {
+     }
+   };
+ 
++  getById = async (
++    req: Request,
++    res: Response,
++    next: NextFunction,
++  ): Promise<void> => {
++    try {
++      const user = await this.userService.getUserById(req.params.id);
++      res.status(200).json({ status: "success", data: user });
++    } catch (error) {
++      next(error);
++    }
++  };
++
+   getAll = async (
+-    _req: Request,
++    req: Request,
+     res: Response,
+     next: NextFunction,
+   ): Promise<void> => {
+     try {
++      const query = paginationSchema.safeParse(req.query);
++      if (!query.success) {
++        throw new AppError("Paginação inválida: use page >= 1 e limit de 1 a 100");
++      }
++      const { page, limit } = query.data;
+       const users = await this.userService.getAllUsers();
+-      res.status(200).json({ status: "success", data: users });
++      const start = (page - 1) * limit;
++      res.status(200).json({
++        status: "success",
++        data: users.slice(start, start + limit),
++        pagination: { page, limit, total: users.length },
++      });
+     } catch (error) {
+       next(error);
+     }
+diff --git a/src/docs/openapi.ts b/src/docs/openapi.ts
+new file mode 100644
+index 0000000..8de47eb
+--- /dev/null
++++ b/src/docs/openapi.ts
+@@ -0,0 +1,160 @@
++export const openapi = {
++  "openapi": "3.0.3",
++  "info": {
++    "title": "Corporate API",
++    "version": "1.0.0"
++  },
++  "components": {
++    "securitySchemes": {
++      "ApiKey": {
++        "type": "apiKey",
++        "in": "header",
++        "name": "X-API-KEY"
++      }
++    }
++  },
++  "paths": {
++    "/health": {
++      "get": {
++        "summary": "Status",
++        "responses": {
++          "200": {
++            "description": "OK"
++          }
++        }
++      }
++    },
++    "/api/v1/users": {
++      "get": {
++        "summary": "Listar usuários",
++        "security": [
++          {
++            "ApiKey": []
++          }
++        ],
++        "parameters": [
++          {
++            "name": "page",
++            "in": "query",
++            "required": false,
++            "schema": {
++              "type": "integer",
++              "default": 1
++            }
++          },
++          {
++            "name": "limit",
++            "in": "query",
++            "required": false,
++            "schema": {
++              "type": "integer",
++              "default": 20,
++              "maximum": 100
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "description": "Lista"
++          },
++          "400": {
++            "description": "Paginação inválida"
++          },
++          "401": {
++            "description": "Sem chave"
++          }
++        }
++      },
++      "post": {
++        "summary": "Criar usuário",
++        "security": [
++          {
++            "ApiKey": []
++          }
++        ],
++        "requestBody": {
++          "required": true,
++          "content": {
++            "application/json": {
++              "schema": {
++                "type": "object",
++                "required": [
++                  "name",
++                  "email"
++                ],
++                "properties": {
++                  "name": {
++                    "type": "string",
++                    "minLength": 3,
++                    "maxLength": 100
++                  },
++                  "email": {
++                    "type": "string",
++                    "format": "email"
++                  },
++                  "role": {
++                    "type": "string",
++                    "enum": [
++                      "ADMIN",
++                      "USER",
++                      "MANAGER"
++                    ]
++                  }
++                }
++              }
++            }
++          }
++        },
++        "responses": {
++          "201": {
++            "description": "Criado"
++          },
++          "400": {
++            "description": "Dados inválidos"
++          },
++          "401": {
++            "description": "Sem chave"
++          },
++          "409": {
++            "description": "E-mail já existe"
++          }
++        }
++      }
++    },
++    "/api/v1/users/{id}": {
++      "get": {
++        "summary": "Buscar por ID",
++        "security": [
++          {
++            "ApiKey": []
++          }
++        ],
++        "parameters": [
++          {
++            "name": "id",
++            "in": "path",
++            "required": true,
++            "schema": {
++              "type": "string",
++              "format": "uuid"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "description": "Usuário"
++          },
++          "400": {
++            "description": "ID inválido"
++          },
++          "401": {
++            "description": "Sem chave"
++          },
++          "404": {
++            "description": "Não encontrado"
++          }
++        }
++      }
++    }
++  }
++};
+diff --git a/src/routes/user.routes.ts b/src/routes/user.routes.ts
+index 9974a40..5381ffc 100644
+--- a/src/routes/user.routes.ts
++++ b/src/routes/user.routes.ts
+@@ -3,7 +3,7 @@ import { UserController } from "../controllers/user.controller";
+ import { UserService } from "../services/user.service";
+ import { InMemoryUserRepository } from "../repositories/in-memory-user.repository";
+ import { validate } from "../middlewares/validate.middleware";
+-import { createUserSchema } from "../schemas/user.schema";
++import { createUserSchema, getUserSchema } from "../schemas/user.schema";
+ import { authMiddleware } from "../middlewares/auth.middleware";
+ 
+ const userRouter = Router();
+@@ -18,5 +18,6 @@ userRouter.use(authMiddleware);
+ 
+ userRouter.post("/", validate(createUserSchema), userController.create);
+ userRouter.get("/", userController.getAll);
++userRouter.get("/:id", validate(getUserSchema), userController.getById);
+ 
+ export { userRouter };
+diff --git a/src/schemas/user.schema.ts b/src/schemas/user.schema.ts
+index 8de9de3..e4eb26e 100644
+--- a/src/schemas/user.schema.ts
++++ b/src/schemas/user.schema.ts
+@@ -10,6 +10,15 @@ export const createUserSchema = z.object({
+   }),
+ });
+ 
++export const getUserSchema = z.object({
++  params: z.object({ id: z.string().uuid("ID inválido") }),
++});
++
++export const paginationSchema = z.object({
++  page: z.coerce.number().int().min(1).default(1),
++  limit: z.coerce.number().int().min(1).max(100).default(20),
++});
++
+ export type CreateUserDTO = z.infer<typeof createUserSchema>["body"];
+ 
+ export interface UserResponseDTO {
+diff --git a/tests/unit/api.spec.ts b/tests/unit/api.spec.ts
+index 8144dfc..b903621 100644
+--- a/tests/unit/api.spec.ts
++++ b/tests/unit/api.spec.ts
+@@ -42,4 +42,29 @@ describe("API", () => {
+       .expect(201);
+     expect(res.body.data).toMatchObject({ role: "USER", email: "ana@x.com" });
+   });
++
++  it("busca usuário por ID", async () => {
++    const created = await post().send({ name: "Bia", email: "bia@x.com" });
++    const res = await request(app)
++      .get(`/api/v1/users/${created.body.data.id}`)
++      .set("X-API-KEY", "test-key")
++      .expect(200);
++    expect(res.body.data.email).toBe("bia@x.com");
++  });
++
++  it("responde 404 para ID inexistente", async () => {
++    await request(app)
++      .get("/api/v1/users/00000000-0000-4000-8000-000000000000")
++      .set("X-API-KEY", "test-key")
++      .expect(404);
++  });
++
++  it("pagina a listagem", async () => {
++    const res = await request(app)
++      .get("/api/v1/users?limit=1")
++      .set("X-API-KEY", "test-key")
++      .expect(200);
++    expect(res.body.data).toHaveLength(1);
++    expect(res.body.pagination.limit).toBe(1);
++  });
+ });

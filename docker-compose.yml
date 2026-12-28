@@ -8,6 +8,7 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=3000
+      - CORS_ORIGIN=http://localhost:3000
       - LOG_LEVEL=info
       - API_KEY=secret_corporate_token
     restart: always
