@@ -2,13 +2,19 @@ import { Request, Response, NextFunction } from "express";
 import { randomUUID } from "crypto";
 import { logger } from "../utils/logger";
 
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export const loggerMiddleware = (
   req: Request,
   res: Response,
   next: NextFunction,
 ): void => {
+  const received = req.headers["x-correlation-id"];
   const correlationId =
-    (req.headers["x-correlation-id"] as string) || randomUUID();
+    typeof received === "string" && UUID.test(received)
+      ? received
+      : randomUUID();
   req.correlationId = correlationId;
   res.setHeader("X-Correlation-ID", correlationId);
 

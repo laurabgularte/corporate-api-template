@@ -12,7 +12,9 @@ const app = express();
 
 // Middlewares de Segurança e Formatação
 app.use(helmet());
-app.use(cors({ origin: env.CORS_ORIGIN }));
+app.use(cors({
+    origin: env.CORS_ORIGIN === "*" ? "*" : env.CORS_ORIGIN.split(","),
+  }));
 
 app.use(loggerMiddleware);
 

@@ -9,6 +9,22 @@ const post = () =>
   request(app).post("/api/v1/users").set("X-API-KEY", "test-key");
 
 describe("API", () => {
+  it("não expõe detalhes no health", async () => {
+    const res = await request(app).get("/health").expect(200);
+    expect(res.body).toEqual({ status: "UP" });
+  });
+
+  it("descarta correlation id que não é UUID", async () => {
+    const res = await request(app).get("/health").set("X-Correlation-ID", "abc");
+    expect(res.headers["x-correlation-id"]).not.toBe("abc");
+  });
+
+  it("rejeita nome longo demais", async () => {
+    await post()
+      .send({ name: "a".repeat(101), email: "longo@x.com" })
+      .expect(400);
+  });
+
   it("rejeita requisição sem chave", async () => {
     await request(app).get("/api/v1/users").expect(401);
   });

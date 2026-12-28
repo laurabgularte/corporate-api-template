@@ -15,7 +15,12 @@ const envSchema = z.object({
     .min(1, "API_KEY é obrigatória para segurança corporativa"),
 });
 
-const _env = envSchema.safeParse(process.env);
+const checkedSchema = envSchema.refine(
+  (e) => e.NODE_ENV !== "production" || !e.CORS_ORIGIN.includes("*"),
+  { path: ["CORS_ORIGIN"], message: "Em produção, informe os domínios" },
+);
+
+const _env = checkedSchema.safeParse(process.env);
 
 if (!_env.success) {
   console.error(
