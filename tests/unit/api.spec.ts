@@ -42,4 +42,29 @@ describe("API", () => {
       .expect(201);
     expect(res.body.data).toMatchObject({ role: "USER", email: "ana@x.com" });
   });
+
+  it("busca usuário por ID", async () => {
+    const created = await post().send({ name: "Bia", email: "bia@x.com" });
+    const res = await request(app)
+      .get(`/api/v1/users/${created.body.data.id}`)
+      .set("X-API-KEY", "test-key")
+      .expect(200);
+    expect(res.body.data.email).toBe("bia@x.com");
+  });
+
+  it("responde 404 para ID inexistente", async () => {
+    await request(app)
+      .get("/api/v1/users/00000000-0000-4000-8000-000000000000")
+      .set("X-API-KEY", "test-key")
+      .expect(404);
+  });
+
+  it("pagina a listagem", async () => {
+    const res = await request(app)
+      .get("/api/v1/users?limit=1")
+      .set("X-API-KEY", "test-key")
+      .expect(200);
+    expect(res.body.data).toHaveLength(1);
+    expect(res.body.pagination.limit).toBe(1);
+  });
 });
