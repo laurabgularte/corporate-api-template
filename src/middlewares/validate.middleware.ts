@@ -9,11 +9,12 @@ export const validate = (schema: AnyZodObject) => {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      await schema.parseAsync({
+      const parsed = await schema.parseAsync({
         body: req.body,
         query: req.query,
         params: req.params,
       });
+      if (parsed.body) req.body = parsed.body;
       next();
     } catch (error) {
       if (error instanceof ZodError) {

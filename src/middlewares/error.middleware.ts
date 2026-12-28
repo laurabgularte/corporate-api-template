@@ -28,6 +28,18 @@ export const errorMiddleware = (
     return;
   }
 
+  // Erros do parser de JSON (corpo inválido ou grande demais)
+  const { status } = err as Error & { status?: number };
+  if (status && status >= 400 && status < 500) {
+    res.status(status).json({
+      status: "error",
+      statusCode: status,
+      message: "Corpo da requisição inválido",
+      correlationId,
+    });
+    return;
+  }
+
   // Erros inesperados (Unhandled Exceptions - 500)
   logger.error({
     message: "Erro interno não tratado no servidor",
