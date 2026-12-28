@@ -4,6 +4,8 @@ import cors from "cors";
 import rateLimit from "express-rate-limit";
 import { env } from "./config/env";
 import { healthRouter } from "./routes/health.routes";
+import swaggerUi from "swagger-ui-express";
+import { openapi } from "./docs/openapi";
 import { router } from "./routes";
 import { loggerMiddleware } from "./middlewares/logger.middleware";
 import { errorMiddleware } from "./middlewares/error.middleware";
@@ -34,6 +36,9 @@ const limiter = rateLimit({
 app.use(limiter);
 
 app.use(express.json({ limit: "100kb" }));
+
+// Documentação
+app.use("/docs", swaggerUi.serve, swaggerUi.setup(openapi));
 
 // Rotas da Aplicação
 app.use(router);
