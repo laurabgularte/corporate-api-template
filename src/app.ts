@@ -3,6 +3,7 @@ import helmet from "helmet";
 import cors from "cors";
 import rateLimit from "express-rate-limit";
 import { env } from "./config/env";
+import { healthRouter } from "./routes/health.routes";
 import { router } from "./routes";
 import { loggerMiddleware } from "./middlewares/logger.middleware";
 import { errorMiddleware } from "./middlewares/error.middleware";
@@ -12,7 +13,11 @@ const app = express();
 // Middlewares de Segurança e Formatação
 app.use(helmet());
 app.use(cors({ origin: env.CORS_ORIGIN }));
-app.use(express.json({ limit: "10mb" }));
+
+app.use(loggerMiddleware);
+
+// Healthcheck fica antes do rate limit
+app.use("/health", healthRouter);
 
 // Middleware de Limitação de Requisições
 const limiter = rateLimit({
@@ -26,8 +31,7 @@ const limiter = rateLimit({
 });
 app.use(limiter);
 
-//Rastreabilidade
-app.use(loggerMiddleware);
+app.use(express.json({ limit: "100kb" }));
 
 // Rotas da Aplicação
 app.use(router);
