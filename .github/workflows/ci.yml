@@ -31,3 +31,9 @@ jobs:
 
       - name: Compilar Projeto TypeScript
         run: npm run build
+
+      - name: Verificar cobertura
+        run: npm run test:coverage
+
+      - name: Construir imagem Docker
+        run: docker build -t corporate-api .
