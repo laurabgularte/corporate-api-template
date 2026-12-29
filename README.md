@@ -2,11 +2,10 @@
 
 # 🚀 Production-Ready Express & TypeScript Boilerplate
 
-[![Node.js Version](https://img.shields.io/badge/Node.js-v20.x-green.svg)](https://nodejs.org/)
+[![Node.js Version](https://img.shields.io/badge/Node.js-v24.x-green.svg)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue.svg)](https://www.typescriptlang.org/)
 [![Express](https://img.shields.io/badge/Express-4.x-lightgrey.svg)](https://expressjs.com/)
 [![CI Status](https://img.shields.io/badge/CI-GitHub%20Actions-blue)](https://github.com/)
-[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 _Um modelo de API RESTful em Node.js focado em padrões corporativos, observabilidade, segurança e arquitetura desacoplada._
 
